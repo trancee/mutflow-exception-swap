@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+### Added
+- **Kotlin/Native support (experimental)** -- mutation testing for native targets in Kotlin Multiplatform projects, to our knowledge the first mutation testing tool for Kotlin/Native. Apply the same Gradle plugin, write plain kotlin-test tests in `commonTest` with the multiplatform `MutFlow.underTest {}` API, and run `mutflow<Target>Test` (or the `mutflowNativeTest` umbrella). One process per mutation, orchestrated by Gradle with exit-code inversion; production klibs and binaries stay instrumentation-free via a dedicated second test compilation. Initial targets: `linuxX64`, `mingwX64`. Configuration lives in the Gradle DSL (`nativeMaxMutationRuns`, `nativeTimeoutMs`, `nativeVerificationMode`). Timeout detection (both the in-process deadline and the orchestrator's hard process kill) and comment-based suppression are verified end-to-end on native; timed-out mutations fail the build with the affected line, same fail-loudly rule as the JVM. See the "Kotlin/Native Support" README section and DESIGN-KOTLIN-NATIVE.md.
+- `mutflow-annotations`, `mutflow-core` and `mutflow-runtime` are now Kotlin Multiplatform modules (JVM behavior unchanged and regression-verified; JVM actuals are the previous implementations verbatim).
+
+### Known limitations (native path)
+- JVM targets inside a KMP project are not wired for mutation testing yet (plain JVM projects are unaffected).
+- No traps and no random selection strategies; mutations run in the deterministic most-likely-to-survive order.
+- mingwX64 cross-compiles but has not yet been exercised on a Windows host; Apple targets are planned.
+
 ## [1.0.3] - 2026-07-04
 ### Fixed
 - Equality swap operator no longer mutates null comparisons. Kotlin's null-safety operators (`?:`, `?.`) desugar to a synthesized `x == null` check, which previously produced confusing `== -> !=` mutations on code with no visible equality operator (and, for safe-calls, an always-crashing mutant). Explicit `x == null` / `x != null` are skipped too, since inverting a null check is typically an equivalent mutant with little signal.
